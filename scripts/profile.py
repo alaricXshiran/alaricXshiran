@@ -503,6 +503,146 @@ def remap(table, s_old):
     return b0 + (b1 - b0) * ((s_old - a0) / (a1 - a0) if a1 > a0 else 0)
 
 
+CYCLE = 120        # seconds before the animation loops
+SPAWN_NEAR = 70    # px: when the snake gets this close to its target, a new bunny appears
+MAX_BUNNIES = 3    # most bunnies on screen at once
+HUNT_SPEED = 140   # px/s
+
+
+def new_bunny(g, rng, born, snake_node, busy, cycle):
+    """Create a bunny on a random card far (by path) from the snake, with random traits."""
+    dist_now, _ = g.dijkstra(snake_node)
+    choices = [c for c in range(len(g.loops)) if c not in busy] or list(range(len(g.loops)))
+    choices.sort(key=lambda c: -dist_now.get(g.loops[c][0], 0))
+    far = choices[:max(1, (len(choices) + 1) // 2)]
+    card = rng.choice(far)
+    clockwise = rng.random() < .5
+    track = Track(g, g.loops[card] if clockwise else g.loops[card][::-1])
+    turns = max(1, round(cycle * rng.uniform(85, 120) / track.length))   # whole laps per cycle
+    return {"born": born, "card": card, "clockwise": clockwise, "track": track,
+            "u0": rng.random() * track.length, "v": turns * track.length / cycle,
+            "colour": rng.randrange(5), "caught": None, "warned": False, "copy_of": None}
+
+
+def hunt(g, cycle, seed):
+    """One cycle of the endless hunt, built so the end matches the start exactly.
+
+    The snake starts at a chosen spot with one or two bunnies around. It always chases the
+    nearest bunny; when it is about to catch one, a new bunny appears (sometimes two).
+    Late in the cycle the starting bunnies reappear exactly where they began, the snake eats
+    the remaining others, then glides back to its starting spot, arriving as the loop restarts.
+    Returns None if this random day can't be made to fit (the caller tries another seed)."""
+    rng = random.Random(seed)
+    pos = lambda b, t: b["track"].point(b["u0"] + b["v"] * (t - b["born"]))
+    node = lambda b, t: b["track"].node(b["u0"] + b["v"] * (t - b["born"]))
+
+    # Start: the snake on a random card's border, heading along it; this lead-in is its body
+    loop = g.loops[rng.randrange(len(g.loops))]
+    k = rng.randrange(len(loop))
+    tail = [loop[(k - j) % len(loop)] for j in range(40, -1, -1)]
+    committed = list(tail)
+    clen = [0.0]
+    for u, v in zip(committed, committed[1:]):
+        clen.append(clen[-1] + math.dist(g.pts[u], g.pts[v]))
+    s = s0 = clen[-1]
+
+    bunnies = []
+    for _ in range(rng.choice([1, 2])):
+        bunnies.append(new_bunny(g, rng, 0.0, committed[-1], {b["card"] for b in bunnies}, cycle))
+    originals = list(range(len(bunnies)))
+
+    def add(v):
+        clen.append(clen[-1] + math.dist(g.pts[committed[-1]], g.pts[v])); committed.append(v)
+
+    def head():
+        i = len(clen) - 1
+        while i > 0 and clen[i - 1] > s:
+            i -= 1
+        a, b = g.pts[committed[i - 1]], g.pts[committed[i]]
+        seg = clen[i] - clen[i - 1]
+        f = (s - clen[i - 1]) / seg if seg else 0
+        return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+
+    keys, chased, meals = [(0.0, s)], [], []
+    endgame = homing = False
+    home_speed = 0.0
+    for n in range(1, int(round(cycle / DT)) + 1):
+        t = n * DT
+        alive = [i for i, b in enumerate(bunnies) if b["born"] <= t and b["caught"] is None]
+        prey = [i for i in alive if bunnies[i]["copy_of"] is None]      # copies are never hunted
+        if not homing and endgame and not prey:
+            # Everything else eaten: glide back to the start, timed to arrive exactly at the loop
+            dist, prev = g.dijkstra(committed[-1], no_back=committed[-2])
+            if tail[0] not in dist:
+                return None
+            route = [tail[0]]
+            while route[-1] != committed[-1]:
+                route.append(prev[route[-1]])
+            for v in route[::-1][1:] + tail[1:]:
+                add(v)
+            home_speed = (clen[-1] - s) / max(cycle - t + DT, 1e-6)
+            if not 70 <= home_speed <= 260:
+                return None
+            homing = True
+        if homing:
+            s += home_speed * DT
+            chased.append((t, None)); keys.append((t, s))
+            continue
+        if not prey:   # never leave the snake with nothing to chase
+            bunnies.append(new_bunny(g, rng, t, committed[-1], {bunnies[j]["card"] for j in alive}, cycle))
+            prey = alive = alive + [len(bunnies) - 1]
+        s += HUNT_SPEED * DT
+        target = None
+        while clen[-1] < s + 1:
+            dist, prev = g.dijkstra(committed[-1], no_back=committed[-2])
+            target = min(prey, key=lambda i: dist.get(node(bunnies[i], t), 1e18))
+            goal = node(bunnies[target], t)
+            if goal == committed[-1]:
+                s = min(s, clen[-1]); break
+            if goal not in dist:
+                dist, prev = g.dijkstra(committed[-1])
+            v = goal
+            while prev[v] != committed[-1]:
+                v = prev[v]
+            add(v)
+        if target is None:
+            dist, _ = g.dijkstra(committed[-1], no_back=committed[-2])
+            target = min(prey, key=lambda i: dist.get(node(bunnies[i], t), 1e18))
+        hx, hy = head()
+        for i in prey:
+            bx, by = pos(bunnies[i], t)
+            gap_px = math.hypot(hx - bx, hy - by)
+            if i == target and gap_px < SPAWN_NEAR and not bunnies[i]["warned"]:
+                bunnies[i]["warned"] = True
+                busy = {bunnies[j]["card"] for j in alive}
+                if not endgame and t > .7 * cycle:
+                    # Endgame: the starting bunnies reappear exactly where they were at t=0
+                    endgame = True
+                    for o in originals:
+                        b0 = bunnies[o]
+                        bunnies.append(dict(b0, born=t, u0=(b0["u0"] + b0["v"] * t) % b0["track"].length,
+                                            caught=None, warned=False, copy_of=o))
+                elif not endgame:
+                    count = len(alive) - 1
+                    extra = 1 + (rng.random() < .3 and count + 2 <= MAX_BUNNIES)
+                    for _ in range(extra if count < MAX_BUNNIES else 0):
+                        bunnies.append(new_bunny(g, rng, t, committed[-1], busy, cycle))
+                        busy.add(bunnies[-1]["card"])
+            if gap_px < 10:
+                bunnies[i]["caught"] = t; meals.append((t, bunnies[i]["colour"]))
+                if i in originals and t < 1:
+                    return None
+        chased.append((t, target)); keys.append((t, s))
+
+    if not homing:
+        return None
+    # While gliding home, show "Eek!" on the bunny it will chase first when the loop restarts
+    first = next((who for _, who in chased if who is not None), None)
+    copy = next((j for j, b in enumerate(bunnies) if b["copy_of"] == first), None)
+    chased = [(tt, copy if who is None and tt > cycle / 2 else who) for tt, who in chased]
+    return {"committed": committed, "keys": keys, "bunnies": bunnies, "chased": chased, "meals": meals}
+
+
 def compress(keys, tol=0.3):
     """Keep only the keyframes where the snake's speed changes."""
     out = [keys[0]]
@@ -575,13 +715,11 @@ _SIM_CACHE = {}
 
 
 def chase(boxes, gap, t):
-    """A snake hunting bunnies: babies pop up on other cards, the snake always goes for the
-    nearest one, eats it, switches target, and finally goes back to trailing the lead bunny."""
+    """An endless hunt: the snake always chases the nearest bunny and eats it; whenever it is
+    about to catch one, a new bunny appears somewhere else. A new random hunt every day."""
     g = Graph(boxes)
-    lead = lead_track(g)
-    lap = lead.length / LEAD_SPEED
-    laps = max(1, math.ceil(45 / lap))
-    cycle = laps * lap
+    cycle = CYCLE
+
     def kt(xs):
         """Seconds -> SMIL keyTimes: within 0..1, never decreasing, last one exactly 1
         (browsers ignore the whole animation if a value goes past 1)."""
@@ -591,49 +729,34 @@ def chase(boxes, gap, t):
         vals[-1] = 1.0
         return ";".join(f"{v:.4f}" for v in vals)
 
-    # A new random pattern every day (seeded by the date, so light and dark match)
-    rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
-    n = len(boxes)
-
-    def make():
-        """Random rounds of baby bunnies: when they appear, how many, and how each behaves."""
-        rounds = rng.choice([2, 3])
-        out = []
-        for r in range(rounds):
-            t0 = cycle * r / rounds + rng.uniform(2, 9)          # round starts at a random moment
-            for k in range(rng.randint(2, max(2, min(4, n - 1)))):   # 2-4 babies in this round
-                t0 += rng.uniform(1.5, 5)
-                out.append({"born": t0, "round": r, "pick": rng.random(), "start": rng.random(),
-                            "clockwise": rng.random() < .5, "speed": rng.uniform(85, 125),
-                            "colour": rng.randrange(5)})
-        return out
-
     key = tuple(boxes)
     if key not in _SIM_CACHE:   # same hunt for the light and dark images, simulated once
-        speed, tries = SNAKE_SPEED, 0
-        while True:  # try other random schedules; if none fit, let the snake go faster
-            babies = make()
-            result = simulate(g, lead, cycle, babies, speed)
-            tries += 1
-            if result[5] or speed > 600:
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        run = None
+        for attempt in range(60):   # some random days don't fit neatly in a cycle: try the next
+            run = hunt(g, cycle, f"{day}-{attempt}")
+            if run:
                 break
-            if tries % 6 == 0:
-                speed *= 1.15
-        _SIM_CACHE[key] = (babies, result, rng.randrange(5))      # last value: lead bunny's colour
-    babies, (committed, clen, keys, caught, s0, done, chased), lead_colour = _SIM_CACHE[key]
+        _SIM_CACHE[key] = run
+    run = _SIM_CACHE[key]
+    committed, keys, babies, chased = run["committed"], run["keys"], run["bunnies"], run["chased"]
+    chased = [(0.0, chased[0][1])] + chased      # first target is already marked at the very start
     pal = PALETTE["light" if t["card"] == "#ffffff" else "dark"]
 
     # Snake colour over time: it turns the colour of each bunny it eats. It starts in the
     # colour of the last bunny it ate, so the loop restarts without a colour jump.
-    meals = sorted((c, babies[i]["colour"]) for i, c in caught.items())
-    first = meals[-1][1] if meals else lead_colour
-    col_times = [0.0] + [c for c, _ in meals]
-    col_ids = [first] + [k for _, k in meals]
+    meals = run["meals"]
+    first = meals[-1][1] if meals else 1
+    # (a final entry at the end of the cycle holds the last colour until the loop restarts)
+    col_times = [0.0] + [c for c, _ in meals] + [cycle]
+    col_ids = [first] + [k for _, k in meals] + [meals[-1][1] if meals else first]
+    caught = {i: b["caught"] for i, b in enumerate(babies) if b["caught"] is not None}
 
     def recolour(attr, shade):
         """Discrete animation switching `attr` to the snake's current colour (0=main, 1=dark)."""
         return (f'<animate attributeName="{attr}" dur="{cycle:.2f}s" repeatCount="indefinite" calcMode="discrete" '
                 f'keyTimes="{kt(col_times)}" values="{";".join(pal[k][shade] for k in col_ids)}"/>')
+
     # Snake path = everything it travels (plus the lead-in), with corners rounded off;
     # every keyframe is moved onto the smoothed path so head, body and timing stay matched
     pts, table = smooth([g.pts[i] for i in committed])
@@ -677,20 +800,24 @@ def chase(boxes, gap, t):
             f'<circle cx="5.3" cy="-3.6" r="1.15" fill="#1f2328"/><circle cx="5.3" cy="3.6" r="1.15" fill="#1f2328"/>'
             f'</g></g>')
 
-    # Bunnies: the lead on its tour, babies on their cards while alive
-    lead_pts, _ = smooth([g.pts[i] for i in lead.ids], closed=True)
-    lead_path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in lead_pts) + " Z"
-    runners = (f'<g><animateMotion dur="{lap:.2f}s" repeatCount="indefinite" path="{lead_path}"/>'
-               f'{bunny(t, pal[lead_colour])}</g>')
+    # Bunnies: each runs laps of its card while alive (starting ones are there from t=0;
+    # their end-of-cycle copies stay until the loop restarts, so the hand-over is invisible)
+    runners = ""
     for i, b in enumerate(babies):
-        run = b["track"].length / b["v"]
-        begin = b["born"] - (b["u0"] / b["track"].length) * run
-        begin -= math.ceil(begin / run) * run                     # already running at t=0
-        gone = caught.get(i, cycle - .02)
-        runners += (f'<g><animateMotion dur="{run:.3f}s" repeatCount="indefinite" begin="{begin:.3f}s" '
+        run_s = b["track"].length / b["v"]
+        begin = b["born"] - (b["u0"] / b["track"].length) * run_s
+        begin -= math.ceil(begin / run_s) * run_s                  # already running at t=0
+        gone = b["caught"] if b["caught"] is not None else cycle
+        if b["born"] <= 0:          # starting bunny: visible from the very start
+            times_, vals = [0, gone, gone + .01, cycle], "1;1;0;0"
+        elif b["caught"] is None:   # still running when the loop restarts
+            times_, vals = [0, b["born"], b["born"] + .3, cycle], "0;0;1;1"
+        else:
+            times_, vals = [0, b["born"], b["born"] + .3, gone, gone + .01, cycle], "0;0;1;1;0;0"
+        runners += (f'<g><animateMotion dur="{run_s:.3f}s" repeatCount="indefinite" begin="{begin:.3f}s" '
                     f'path="{b["track"].svg()}"/><g><animateTransform attributeName="transform" type="scale" '
-                    f'dur="{cycle:.2f}s" repeatCount="indefinite" keyTimes="{kt([0, b["born"], b["born"] + .3, gone, gone + .01, cycle])}" '
-                    f'values="0;0;1;1;0;0"/>{bunny(t, pal[b["colour"]])}{signs(i, chased, cycle, kt, t)}</g></g>')
+                    f'dur="{cycle:.2f}s" repeatCount="indefinite" keyTimes="{kt(times_)}" values="{vals}"/>'
+                    f'{bunny(t, pal[b["colour"]])}{signs(i, chased, cycle, kt, t)}</g></g>')
     return body + runners + head
 
 def projects_svg(projects, t):
