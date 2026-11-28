@@ -1,0 +1,36 @@
+# Rebuilds the profile header, project cards and README table every day.
+# You can also run it any time from the repo's Actions tab ("Run workflow").
+name: Update profile
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # every day at 05:47 Sri Lanka time
+  workflow_dispatch:        # adds a manual "Run workflow" button
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/profile.yml"]
+
+permissions:
+  contents: write           # lets the workflow commit the new images
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Header, project cards and README table from your current public repos
+      - name: Build profile images
+        run: python3 scripts/profile.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+
+      # Save the results only if something changed
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets README.md
+          git diff --cached --quiet || git commit -m "Update profile"
+          git push

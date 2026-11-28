@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="170" viewBox="0 0 880 170" role="img" aria-label="Alaric Shiran, Software Engineer">
+<!-- Profile header; regenerated daily by scripts/profile.py -->
+<style>
+  text { font-family: -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif; }
+  /* One gentle fade-in when the page opens */
+  .in { opacity: 0; animation: in .7s ease-out forwards; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+<rect x="1" y="1" width="878" height="168" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="1" y="1" width="6" height="168" rx="3" fill="#0969da"/>
+<g class="in">
+  <text x="40" y="66" font-size="34" font-weight="600" fill="#1f2328">Alaric Shiran</text>
+  <text x="40" y="96" font-size="17" fill="#0969da">Software Engineer</text>
+  <text x="40" y="124" font-size="13.5" fill="#59636e">.NET  ·  Full-stack web  ·  Embedded systems</text>
+  <text x="40" y="146" font-size="12.5" fill="#59636e">Colombo, Sri Lanka</text>
+  <line x1="545" y1="40" x2="545" y2="130" stroke="#d0d7de"/>
+  <text x="600" y="86" text-anchor="middle" font-size="26" font-weight="600" fill="#1f2328">11</text><text x="600" y="108" text-anchor="middle" font-size="11.5" fill="#59636e">Public projects</text><text x="695" y="86" text-anchor="middle" font-size="26" font-weight="600" fill="#1f2328">5</text><text x="695" y="108" text-anchor="middle" font-size="11.5" fill="#59636e">Languages</text><text x="790" y="86" text-anchor="middle" font-size="26" font-weight="600" fill="#1f2328">3+</text><text x="790" y="108" text-anchor="middle" font-size="11.5" fill="#59636e">Years building</text>
+</g>
+</svg>
