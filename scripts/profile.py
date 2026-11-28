@@ -153,7 +153,7 @@ R = 10            # card corner radius
 SNAKE_SPEED = 160 # px/s while hunting
 LEAD_SPEED = 125  # px/s: the lead bunny (and the snake when it just trails behind it)
 BABY_SPEED = 105  # px/s: baby bunnies running round their cards
-TAIL = 150        # snake length in px
+TAIL = 190        # snake length in px
 TRAIL_GAP = 140   # how far the snake stays behind the lead bunny when not hunting
 DT = 0.05         # simulation step in seconds
 
@@ -188,18 +188,47 @@ class Graph:
             for i in range(len(ids)):
                 self._link(ids[i], ids[(i + 1) % len(ids)])
             self.loops.append(ids)
-        # Bridges between neighbouring cards: same y across a vertical gap, same x across a horizontal one
+        # Crossings between neighbouring cards (every 3rd point, so they're spaced out):
+        # straight across the gap, plus diagonal shortcuts between nearby corners.
+        corners = [set(p for p in ids if self._is_corner(i, p, boxes)) for i, ids in enumerate(self.loops)]
         for i, (ax, ay, aw, ah) in enumerate(boxes):
             for j, (bx, by, bw, bh) in enumerate(boxes):
                 if j <= i:
                     continue
-                for u in self.loops[i]:
+                for n, u in enumerate(self.loops[i]):
                     for v in self.loops[j]:
                         (ux, uy), (vx, vy) = self.pts[u], self.pts[v]
-                        if abs(uy - vy) < .6 and 0 < abs(ux - vx) <= 30 and ay + R < uy < ay + ah - R:
-                            self._link(u, v)
-                        elif abs(ux - vx) < .6 and 0 < abs(uy - vy) <= 30 and ax + R < ux < ax + aw - R:
-                            self._link(u, v)
+                        across = (abs(uy - vy) < .6 and 0 < abs(ux - vx) <= 30 and ay + R < uy < ay + ah - R) or \
+                                 (abs(ux - vx) < .6 and 0 < abs(uy - vy) <= 30 and ax + R < ux < ax + aw - R)
+                        if across and n % 3 == 0:
+                            self._hop(u, v)
+                        elif u in corners[i] and v in corners[j] and 18 < math.dist((ux, uy), (vx, vy)) <= 34:
+                            self._hop(u, v)          # diagonal shortcut between corners
+
+    def _is_corner(self, card, pid, boxes):
+        """True if the point lies on one of the card's four rounded corners."""
+        x, y, w, h = boxes[card]
+        px, py = self.pts[pid]
+        return (px < x + R or px > x + w - R) and (py < y + R or py > y + h - R)
+
+    def _hop(self, u, v, steps=6):
+        """Join u and v with a small leap: an arc of extra points bulging to one side."""
+        (ux, uy), (vx, vy) = self.pts[u], self.pts[v]
+        dx, dy = vx - ux, vy - uy
+        length = math.hypot(dx, dy)
+        # Bulge upwards for sideways hops, sideways for up/down hops (always the same side)
+        nx, ny = (-dy / length, dx / length)
+        if ny > 0 or (abs(ny) < 1e-6 and nx < 0):
+            nx, ny = -nx, -ny
+        h = .45 * length
+        prev = u
+        for k in range(1, steps):
+            f = k / steps
+            bulge = 4 * f * (1 - f) * h                # parabola: 0 at the ends, h in the middle
+            q = self._add((round(ux + dx * f + nx * bulge, 1), round(uy + dy * f + ny * bulge, 1)))
+            self._link(prev, q)
+            prev = q
+        self._link(prev, v)
 
     def _add(self, p):
         self.pts.append(p); self.adj.append([]); return len(self.pts) - 1
@@ -397,6 +426,66 @@ def simulate(g, lead, cycle, babies, speed):
     return committed, clen, keys, caught, s0, done
 
 
+def smooth(points, radius=7, closed=False):
+    """Round off sharp turns in a polyline. Returns the new points and a table that maps
+    distance along the old line to distance along the new one (for keeping timings in sync)."""
+    n = len(points)
+    seg = [math.dist(points[k], points[(k + 1) % n]) for k in range(n if closed else n - 1)]
+    out, table, old_s, new_s = [], [], 0.0, 0.0
+
+    def push(pt):
+        nonlocal new_s
+        if out:
+            new_s += math.dist(out[-1], pt)
+        out.append(pt)
+
+    for k in range(n):
+        p = points[k]
+        has_prev = closed or k > 0
+        has_next = closed or k < n - 1
+        if has_prev and has_next:
+            a, c = points[k - 1], points[(k + 1) % n]
+            v1 = (p[0] - a[0], p[1] - a[1]); v2 = (c[0] - p[0], c[1] - p[1])
+            l1, l2 = math.hypot(*v1), math.hypot(*v2)
+            turn = 0 if not (l1 and l2) else 1 - (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)
+            if turn > .08:                                   # a real corner: replace it by a curve
+                r = min(radius, l1 / 2, l2 / 2)
+                p_in = (p[0] - v1[0] / l1 * r, p[1] - v1[1] / l1 * r)
+                p_out = (p[0] + v2[0] / l2 * r, p[1] + v2[1] / l2 * r)
+                push(p_in); table.append((old_s - r, new_s))
+                for j in range(1, 5):                         # quadratic curve through the corner
+                    f = j / 5
+                    push(((1 - f) ** 2 * p_in[0] + 2 * f * (1 - f) * p[0] + f * f * p_out[0],
+                          (1 - f) ** 2 * p_in[1] + 2 * f * (1 - f) * p[1] + f * f * p_out[1]))
+                push(p_out); table.append((old_s + r, new_s))
+            else:
+                push(p); table.append((old_s, new_s))
+        else:
+            push(p); table.append((old_s, new_s))
+        if k < len(seg):
+            old_s += seg[k]
+    if closed:
+        push(out[0]); table.append((old_s, new_s))
+    return out, table
+
+
+def remap(table, s_old):
+    """Distance along the old line -> distance along the smoothed one."""
+    lo, hi = 0, len(table) - 1
+    if s_old <= table[0][0]:
+        return table[0][1]
+    if s_old >= table[-1][0]:
+        return table[-1][1] + (s_old - table[-1][0])
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if table[mid][0] <= s_old:
+            lo = mid
+        else:
+            hi = mid
+    (a0, b0), (a1, b1) = table[lo], table[hi]
+    return b0 + (b1 - b0) * ((s_old - a0) / (a1 - a0) if a1 > a0 else 0)
+
+
 def compress(keys, tol=0.3):
     """Keep only the keyframes where the snake's speed changes."""
     out = [keys[0]]
@@ -421,6 +510,9 @@ def bunny(t):
             f'</g></g>')
 
 
+_SIM_CACHE = {}
+
+
 def chase(boxes, gap, t):
     """A snake hunting bunnies: babies pop up on other cards, the snake always goes for the
     nearest one, eats it, switches target, and finally goes back to trailing the lead bunny."""
@@ -429,27 +521,39 @@ def chase(boxes, gap, t):
     lap = lead.length / LEAD_SPEED
     laps = max(1, math.ceil(45 / lap))
     cycle = laps * lap
-    kt = lambda xs: ";".join(f"{x / cycle:.4f}" for x in xs)
+    def kt(xs):
+        """Seconds -> SMIL keyTimes: within 0..1, never decreasing, last one exactly 1
+        (browsers ignore the whole animation if a value goes past 1)."""
+        vals = [min(max(x / cycle, 0.0), 1.0) for x in xs]
+        for k in range(1, len(vals)):
+            vals[k] = max(vals[k], vals[k - 1])
+        vals[-1] = 1.0
+        return ";".join(f"{v:.4f}" for v in vals)
 
     # Two rounds per cycle: three babies pop up, the snake hunts them all, then trails again
     make = lambda: [{"born": f * cycle} for f in (.03, .07, .11, .53, .57, .61)]
     babies = make()
 
-    speed = SNAKE_SPEED
-    while True:  # speed the snake up if it can't finish the hunt within one cycle
-        babies = make()
-        committed, clen, keys, caught, s0, done = simulate(g, lead, cycle, babies, speed)
-        if done or speed > 600:
-            break
-        speed *= 1.25
-    keys = compress(keys)
-
-    # Snake path = everything it travels (plus the lead-in); head is `s` px along it
-    pts = [g.pts[i] for i in committed]
-    path = "M" + " L".join(f"{x},{y}" for x, y in pts)
-    total = clen[-1]
+    key = tuple(boxes)
+    if key not in _SIM_CACHE:   # same hunt for the light and dark images, simulated once
+        speed = SNAKE_SPEED
+        while True:  # speed the snake up if it can't finish the hunt within one cycle
+            babies = make()
+            result = simulate(g, lead, cycle, babies, speed)
+            if result[5] or speed > 600:
+                break
+            speed *= 1.25
+        _SIM_CACHE[key] = (babies, result)
+    babies, (committed, clen, keys, caught, s0, done) = _SIM_CACHE[key]
+    # Snake path = everything it travels (plus the lead-in), with corners rounded off;
+    # every keyframe is moved onto the smoothed path so head, body and timing stay matched
+    pts, table = smooth([g.pts[i] for i in committed])
+    keys = compress([(kt_, remap(table, sv)) for kt_, sv in keys])
+    path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
     times = kt([k for k, _ in keys])
-    belly = "#9ecbff" if t["card"] != "#ffffff" else "#b6e3ff"   # lighter scale colour
+    # Snake colours: green body with darker scale bands (GitHub's greens)
+    green, bands = ("#2da44e", "#116329") if t["card"] == "#ffffff" else ("#3fb950", "#196c2e")
     body = f'<defs><path id="snk" d="{path}"/></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round">'
 
     def segment(length, width, colour, dash=None, alpha=1):
@@ -461,11 +565,11 @@ def chase(boxes, gap, t):
                 f'calcMode="linear" keyTimes="{times}" values="{offs}"/></use>')
 
     # Body tapers towards the tail: thin tip, then thicker, then full width near the head
-    for length, width in [(TAIL, 1.6), (TAIL - 14, 2.6), (TAIL - 28, 3.6), (TAIL - 42, 4.8), (TAIL - 56, 6), (TAIL - 72, 7.2)]:
-        body += segment(length, width, t["accent"])
+    for length, width in [(TAIL, 2.5), (TAIL - 18, 4), (TAIL - 36, 5.5), (TAIL - 54, 7), (TAIL - 72, 8.5), (TAIL - 92, 10)]:
+        body += segment(length, width, green)
     # Scale pattern: short light stripes along the thick part, moving with the snake
-    stripes = " ".join(["3 6"] * int((TAIL - 76) / 9)) + f" 0 {total + TAIL:.1f}"
-    body += segment(TAIL - 76, 3, belly, dash=stripes, alpha=.8)
+    stripes = " ".join(["4 7"] * int((TAIL - 100) / 11)) + f" 0 {total + TAIL:.1f}"
+    body += segment(TAIL - 100, 10, bands, dash=stripes, alpha=.55)
     body += "</g>"
 
     # Head: faces the way it moves (rotate="auto"), with eyes and a flicking forked tongue
@@ -479,14 +583,16 @@ def chase(boxes, gap, t):
     gulp = (f'<animateTransform attributeName="transform" type="scale" dur="{cycle:.2f}s" repeatCount="indefinite" '
             f'keyTimes="{kt(s_times)}" values="{";".join(s_vals)}"/>')
     head = (f'<g>{motion}<g>{gulp}'
-            f'<path class="tongue" d="M7,0 L12,0 M12,0 L14.5,-1.8 M12,0 L14.5,1.8" stroke="#e5534b" stroke-width="1.1" stroke-linecap="round"/>'
-            f'<ellipse cx="1.5" cy="0" rx="6.8" ry="5.2" fill="{t["accent"]}"/>'
-            f'<circle cx="3.6" cy="-2.6" r="1.5" fill="#ffffff"/><circle cx="3.6" cy="2.6" r="1.5" fill="#ffffff"/>'
-            f'<circle cx="4.1" cy="-2.6" r=".75" fill="#1f2328"/><circle cx="4.1" cy="2.6" r=".75" fill="#1f2328"/>'
+            f'<path class="tongue" d="M9,0 L16,0 M16,0 L19.5,-2.6 M16,0 L19.5,2.6" stroke="#e5534b" stroke-width="1.6" stroke-linecap="round"/>'
+            f'<ellipse cx="1.5" cy="0" rx="9.5" ry="7.2" fill="{green}"/>'
+            f'<circle cx="4.5" cy="-3.6" r="2.3" fill="#ffffff"/><circle cx="4.5" cy="3.6" r="2.3" fill="#ffffff"/>'
+            f'<circle cx="5.3" cy="-3.6" r="1.15" fill="#1f2328"/><circle cx="5.3" cy="3.6" r="1.15" fill="#1f2328"/>'
             f'</g></g>')
 
     # Bunnies: the lead on its tour, babies on their cards while alive
-    runners = (f'<g><animateMotion dur="{lap:.2f}s" repeatCount="indefinite" path="{lead.svg()}"/>'
+    lead_pts, _ = smooth([g.pts[i] for i in lead.ids], closed=True)
+    lead_path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in lead_pts) + " Z"
+    runners = (f'<g><animateMotion dur="{lap:.2f}s" repeatCount="indefinite" path="{lead_path}"/>'
                f'{bunny(t)}</g>')
     for i, b in enumerate(babies):
         run = b["track"].length / b["v"]
