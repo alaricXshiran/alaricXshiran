@@ -705,9 +705,9 @@ def signs(i, chased, cycle, kt, t):
 
     out = ""
     if alert:
-        out += bubble("Eek!", "#cf222e" if t["card"] == "#ffffff" else "#ff7b72", alert, 48)
+        out += bubble("Ammoo!", "#cf222e" if t["card"] == "#ffffff" else "#ff7b72", alert, 48)
     if relief:
-        out += bubble("Phew!", "#1a7f37" if t["card"] == "#ffffff" else "#3fb950", relief, 56)
+        out += bubble("hu hu!", "#1a7f37" if t["card"] == "#ffffff" else "#3fb950", relief, 56)
     return out
 
 
