@@ -367,6 +367,7 @@ def simulate(g, lead, cycle, babies, speed):
     baby_pos = lambda b, t: b["track"].point(b["u0"] + b["v"] * (t - b["born"]))
     baby_node = lambda b, t: b["track"].node(b["u0"] + b["v"] * (t - b["born"]))
     keys, alive, caught = [(0.0, s)], set(), {}
+    target, chased = None, []          # current target, and (time, target) for every step
     mode, lead_ptr, fix, fix_left = "trail", ptr, 0.0, 0.0
     for n in range(1, int(round(cycle / DT)) + 1):
         t = n * DT
@@ -398,7 +399,8 @@ def simulate(g, lead, cycle, babies, speed):
             while clen[-1] < s + 1:
                 if alive:   # head for the nearest living baby (re-chosen at every point)
                     dist, _ = g.dijkstra(committed[-1], no_back=committed[-2])
-                    goal = min((baby_node(babies[i], t) for i in alive), key=lambda v: dist.get(v, 1e18))
+                    target = min(alive, key=lambda i: dist.get(baby_node(babies[i], t), 1e18))
+                    goal = baby_node(babies[target], t)
                 else:       # all eaten: catch up with the lead bunny's ghost
                     goal = lead.node(ghost_pos(t) + 4)
                 if not step_toward(goal):
@@ -408,6 +410,8 @@ def simulate(g, lead, cycle, babies, speed):
                 bx, by = baby_pos(babies[i], t)
                 if math.hypot(hx - bx, hy - by) < 10:            # caught!
                     caught[i] = t; alive.discard(i)
+            if target not in alive:
+                target = None
             if not alive and mode == "hunt":
                 mode = "rejoin"
             if mode == "rejoin":
@@ -422,8 +426,9 @@ def simulate(g, lead, cycle, babies, speed):
                     fix = (ghost_pos(t) - head_lead + L / 2) % L - L / 2
                     fix_left, mode = 1.5, "trail"
         keys.append((t, s))
+        chased.append((t, target if mode == "hunt" else None))
     done = len(caught) == len(babies) and mode == "trail" and fix_left <= 0
-    return committed, clen, keys, caught, s0, done
+    return committed, clen, keys, caught, s0, done, chased
 
 
 def smooth(points, radius=7, closed=False):
@@ -510,6 +515,42 @@ def bunny(t):
             f'</g></g>')
 
 
+
+def signs(i, chased, cycle, kt):
+    """Animated signs for baby i: '!' while it is the snake's target, and a relief
+    sweat drop for a moment when the snake switches to another bunny instead."""
+    alert, relief = [], []                     # lists of (start, end) in seconds
+    prev, start = None, None
+    for t, who in chased + [(cycle, None)]:
+        if who != prev:
+            if prev == i:                      # stopped being the target
+                alert.append((start, t))
+                if who is not None:            # ...because the snake picked someone else: phew!
+                    relief.append((t, min(t + 1.3, cycle)))
+            if who == i:
+                start = t
+            prev = who
+
+    def blink(spans):
+        """Discrete on/off opacity animation for the given time spans."""
+        times, vals = [0.0], ["0"]
+        for a, b in spans:
+            times += [a, b]; vals += ["1", "0"]
+        return (f'<animate attributeName="opacity" dur="{cycle:.2f}s" repeatCount="indefinite" '
+                f'calcMode="discrete" keyTimes="{kt(times + [cycle])}" values="{";".join(vals + ["0"])}"/>')
+
+    out = ""
+    if alert:
+        out += (f'<g opacity="0">{blink(alert)}'
+                f'<circle cx="7" cy="-25" r="6.5" fill="#cf222e"/>'
+                f'<text x="7" y="-21.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">!</text></g>')
+    if relief:
+        out += (f'<g opacity="0">{blink(relief)}'
+                f'<path d="M15,-21 C15,-21 10.5,-14.5 10.5,-12 A4.5,4.5 0 0 0 19.5,-12 C19.5,-14.5 15,-21 15,-21 Z" '
+                f'fill="#54aeff" stroke="#ffffff" stroke-width=".8"/></g>')
+    return out
+
+
 _SIM_CACHE = {}
 
 
@@ -544,7 +585,7 @@ def chase(boxes, gap, t):
                 break
             speed *= 1.25
         _SIM_CACHE[key] = (babies, result)
-    babies, (committed, clen, keys, caught, s0, done) = _SIM_CACHE[key]
+    babies, (committed, clen, keys, caught, s0, done, chased) = _SIM_CACHE[key]
     # Snake path = everything it travels (plus the lead-in), with corners rounded off;
     # every keyframe is moved onto the smoothed path so head, body and timing stay matched
     pts, table = smooth([g.pts[i] for i in committed])
@@ -602,7 +643,7 @@ def chase(boxes, gap, t):
         runners += (f'<g><animateMotion dur="{run:.3f}s" repeatCount="indefinite" begin="{begin:.3f}s" '
                     f'path="{b["track"].svg()}"/><g><animateTransform attributeName="transform" type="scale" '
                     f'dur="{cycle:.2f}s" repeatCount="indefinite" keyTimes="{kt([0, b["born"], b["born"] + .3, gone, gone + .01, cycle])}" '
-                    f'values="0;0;1;1;0;0"/>{bunny(t)}</g></g>')
+                    f'values="0;0;1;1;0;0"/>{bunny(t)}{signs(i, chased, cycle, kt)}</g></g>')
     return body + runners + head
 
 def projects_svg(projects, t):
