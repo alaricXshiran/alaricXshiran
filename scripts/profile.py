@@ -671,6 +671,13 @@ def bunny(t, colour=None):
 
 
 
+# What the bunnies say. Add or change lines here; bubbles resize to fit the text.
+SCARED = ["Ammoo!", "hiyoo!", "beraganiyoo!", "Help!", "Not today!", "Mommy!", "AAAA!", "Run!!", "Oh no!",
+          "Why me?!", "Too young!", "Byeee!", "Not the face!"]
+RELIEVED = ["hu hu!", "Phew!", "Missed me!", "Close one!", "Haha!", "Lucky!", "Bye snake!", "Too slow!"]
+LINE_EVERY = 2.2   # seconds before a chased bunny shouts its next line
+
+
 def signs(i, chased, cycle, kt, t):
     """Speech bubbles for baby i: "Eek!" while it is the snake's target, and "Phew!"
     for a moment when the snake switches to another bunny instead."""
@@ -694,20 +701,31 @@ def signs(i, chased, cycle, kt, t):
         return (f'<animate attributeName="opacity" dur="{cycle:.2f}s" repeatCount="indefinite" '
                 f'calcMode="discrete" keyTimes="{kt(times + [cycle])}" values="{";".join(vals + ["0"])}"/>')
 
-    def bubble(text, colour, spans, width):
-        """A comic speech bubble above the bunny, shown only during `spans`."""
+    def bubble(text, colour, spans):
+        """A comic speech bubble above the bunny, sized to its text, shown only during `spans`."""
         x0, y0, h = 2, -48, 24
+        width = round(len(text) * 8.8 + 18)
         return (f'<g opacity="0">{blink(spans)}'
                 f'<rect x="{x0}" y="{y0}" width="{width}" height="{h}" rx="12" fill="{t["card"]}" stroke="{colour}" stroke-width="1.8"/>'
                 f'<path d="M{x0 + 7},{y0 + h - .7} L{x0 + 4},{y0 + h + 7} L{x0 + 13},{y0 + h - .7} Z" fill="{t["card"]}" stroke="{colour}" stroke-width="1.4" stroke-linejoin="round"/>'
                 f'<rect x="{x0 + 6}" y="{y0 + h - 2.2}" width="8" height="3" fill="{t["card"]}"/>'   # hides the seam
-                f'<text x="{x0 + width / 2}" y="{y0 + 17}" text-anchor="middle" font-size="15" font-weight="800" fill="{colour}">{text}</text></g>')
+                f'<text x="{x0 + width / 2}" y="{y0 + 17}" text-anchor="middle" font-size="15" font-weight="800" fill="{colour}">{escape(text)}</text></g>')
 
+    light = t["card"] == "#ffffff"
+    red, green = ("#cf222e", "#1a7f37") if light else ("#ff7b72", "#3fb950")
+    pick = random.Random(1000 + i)          # same lines in the light and dark images
     out = ""
-    if alert:
-        out += bubble("Ammoo!", "#cf222e" if t["card"] == "#ffffff" else "#ff7b72", alert, 48)
-    if relief:
-        out += bubble("hu hu!", "#1a7f37" if t["card"] == "#ffffff" else "#3fb950", relief, 56)
+    # Chased: a new panicked line every LINE_EVERY seconds, never the same twice in a row
+    last = None
+    for a_, b_ in alert:
+        t0 = a_
+        while t0 < b_:
+            line = pick.choice([w for w in SCARED if w != last]); last = line
+            out += bubble(line, red, [(t0, min(t0 + LINE_EVERY, b_))])
+            t0 += LINE_EVERY
+    # Abandoned by the snake: one cheeky line
+    for span in relief:
+        out += bubble(pick.choice(RELIEVED), green, [span])
     return out
 
 
@@ -822,7 +840,7 @@ def chase(boxes, gap, t):
 
 def projects_svg(projects, t):
     """Grid of project cards, styled like GitHub's pinned repos. Grows with the repo count."""
-    cols, cw, ch, gap, pad = 2, 418, 118, 18, 34
+    cols, cw, ch, gap, pad = 2, 418, 118, 18, 58
     rows = max(1, math.ceil(len(projects) / cols))
     w = cols * cw + (cols - 1) * gap + pad * 2
     h = rows * ch + (rows - 1) * gap + pad * 2
