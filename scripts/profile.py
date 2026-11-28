@@ -593,8 +593,8 @@ def chase(boxes, gap, t):
     path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
     total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
     times = kt([k for k, _ in keys])
-    # Snake colours: green body with darker scale bands (GitHub's greens)
-    green, bands = ("#2da44e", "#116329") if t["card"] == "#ffffff" else ("#3fb950", "#196c2e")
+    # Snake colours: blue body (GitHub's link blue) with darker blue scale bands
+    green, bands = (t["accent"], "#033d8b") if t["card"] == "#ffffff" else (t["accent"], "#0d419d")
     body = f'<defs><path id="snk" d="{path}"/></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round">'
 
     def segment(length, width, colour, dash=None, alpha=1):
