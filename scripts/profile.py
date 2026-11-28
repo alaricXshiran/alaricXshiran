@@ -67,6 +67,13 @@ THEMES = {
     "dark": {"card": "#0d1117", "border": "#30363d", "text": "#e6edf3", "muted": "#9198a1",
              "accent": "#4493f8", "chip": "#121d2f"},
 }
+# Snake and bunny colours: (main, darker shade) for light and dark themes
+PALETTE = {
+    "light": [("#2da44e", "#116329"), ("#0969da", "#033d8b"), ("#8250df", "#512a97"),
+              ("#d4a72c", "#7d4e00"), ("#cf222e", "#82071e")],
+    "dark": [("#3fb950", "#196c2e"), ("#4493f8", "#0d419d"), ("#a371f7", "#553098"),
+             ("#e3b341", "#845306"), ("#f85149", "#8e1519")],
+}
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 
 
@@ -148,6 +155,7 @@ def header_svg(projects, t):
 
 
 import heapq
+import random
 
 R = 10            # card corner radius
 SNAKE_SPEED = 160 # px/s while hunting
@@ -373,18 +381,22 @@ def simulate(g, lead, cycle, babies, speed):
         t = n * DT
         for i, b in enumerate(babies):
             if b["born"] <= t and "track" not in b:
-                # Born now: on the free card farthest (by path) from the snake
+                # Born now: on a random card from the free ones farthest (by path) from the snake
                 dist_now, _ = g.dijkstra(committed[-1])
                 busy = {babies[j]["card"] for j in alive}
                 choices = [c for c in range(len(g.loops)) if c not in busy] or list(range(len(g.loops)))
-                card = max(choices, key=lambda c: dist_now.get(g.loops[c][0], 0))
-                loop = g.loops[card] if i % 2 == 0 else g.loops[card][::-1]   # alternate directions
+                choices.sort(key=lambda c: -dist_now.get(g.loops[c][0], 0))
+                far = choices[:max(1, (len(choices) + 1) // 2)]
+                card = far[int(b["pick"] * len(far)) % len(far)]
+                loop = g.loops[card] if b["clockwise"] else g.loops[card][::-1]
                 track = Track(g, loop)
-                turns = max(1, round(cycle * BABY_SPEED / track.length))     # whole laps per cycle
-                b.update(card=card, track=track, u0=0.0, v=turns * track.length / cycle)
+                turns = max(1, round(cycle * b["speed"] / track.length))   # whole laps per cycle
+                b.update(card=card, track=track, u0=b["start"] * track.length, v=turns * track.length / cycle)
                 alive.add(i)
-        if mode == "trail" and len(alive) >= 3:                  # hunt starts once there are 4 bunnies
-            mode = "hunt"
+        if mode == "trail" and alive:                            # hunt once this round's babies are all born
+            rnd = min(babies[i]["round"] for i in alive)
+            if all(b["born"] <= t for b in babies if b["round"] == rnd):
+                mode = "hunt"
 
         if mode == "trail":
             extra = 0.0
@@ -501,10 +513,13 @@ def compress(keys, tol=0.3):
     out.append(keys[-1])
     return out
 
-def bunny(t):
-    """A small bunny drawn around (0,0), facing right."""
-    # Soft grey bunny in light mode, near-white in dark mode, 1.3x size
-    fill, line = ("#afb8c1", "#59636e") if t["card"] == "#ffffff" else ("#e6edf3", "#0d1117")
+def bunny(t, colour=None):
+    """A small bunny drawn around (0,0), facing right, in the given (main, dark) colour."""
+    light = t["card"] == "#ffffff"
+    if colour:
+        fill, line = (colour[0], colour[1]) if light else (colour[0], "#0d1117")
+    else:  # default: soft grey (light mode) or near-white (dark mode)
+        fill, line = ("#afb8c1", "#59636e") if light else ("#e6edf3", "#0d1117")
     return (f'<g transform="scale(1.3)"><g class="hop" stroke="{line}" stroke-width=".7" fill="{fill}">'
             f'<ellipse cx="3.4" cy="-9" rx="1.4" ry="4" transform="rotate(-12 3.4 -9)"/>'   # back ear
             f'<ellipse cx="6.2" cy="-8.6" rx="1.4" ry="4" transform="rotate(14 6.2 -8.6)"/>'  # front ear
@@ -516,19 +531,19 @@ def bunny(t):
 
 
 
-def signs(i, chased, cycle, kt):
-    """Animated signs for baby i: '!' while it is the snake's target, and a relief
-    sweat drop for a moment when the snake switches to another bunny instead."""
+def signs(i, chased, cycle, kt, t):
+    """Speech bubbles for baby i: "Eek!" while it is the snake's target, and "Phew!"
+    for a moment when the snake switches to another bunny instead."""
     alert, relief = [], []                     # lists of (start, end) in seconds
     prev, start = None, None
-    for t, who in chased + [(cycle, None)]:
+    for now, who in chased + [(cycle, None)]:
         if who != prev:
             if prev == i:                      # stopped being the target
-                alert.append((start, t))
+                alert.append((start, now))
                 if who is not None:            # ...because the snake picked someone else: phew!
-                    relief.append((t, min(t + 1.3, cycle)))
+                    relief.append((now, min(now + 1.3, cycle)))
             if who == i:
-                start = t
+                start = now
             prev = who
 
     def blink(spans):
@@ -539,15 +554,20 @@ def signs(i, chased, cycle, kt):
         return (f'<animate attributeName="opacity" dur="{cycle:.2f}s" repeatCount="indefinite" '
                 f'calcMode="discrete" keyTimes="{kt(times + [cycle])}" values="{";".join(vals + ["0"])}"/>')
 
+    def bubble(text, colour, spans, width):
+        """A comic speech bubble above the bunny, shown only during `spans`."""
+        x0, y0, h = 2, -48, 24
+        return (f'<g opacity="0">{blink(spans)}'
+                f'<rect x="{x0}" y="{y0}" width="{width}" height="{h}" rx="12" fill="{t["card"]}" stroke="{colour}" stroke-width="1.8"/>'
+                f'<path d="M{x0 + 7},{y0 + h - .7} L{x0 + 4},{y0 + h + 7} L{x0 + 13},{y0 + h - .7} Z" fill="{t["card"]}" stroke="{colour}" stroke-width="1.4" stroke-linejoin="round"/>'
+                f'<rect x="{x0 + 6}" y="{y0 + h - 2.2}" width="8" height="3" fill="{t["card"]}"/>'   # hides the seam
+                f'<text x="{x0 + width / 2}" y="{y0 + 17}" text-anchor="middle" font-size="15" font-weight="800" fill="{colour}">{text}</text></g>')
+
     out = ""
     if alert:
-        out += (f'<g opacity="0">{blink(alert)}'
-                f'<circle cx="7" cy="-25" r="6.5" fill="#cf222e"/>'
-                f'<text x="7" y="-21.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">!</text></g>')
+        out += bubble("Eek!", "#cf222e" if t["card"] == "#ffffff" else "#ff7b72", alert, 48)
     if relief:
-        out += (f'<g opacity="0">{blink(relief)}'
-                f'<path d="M15,-21 C15,-21 10.5,-14.5 10.5,-12 A4.5,4.5 0 0 0 19.5,-12 C19.5,-14.5 15,-21 15,-21 Z" '
-                f'fill="#54aeff" stroke="#ffffff" stroke-width=".8"/></g>')
+        out += bubble("Phew!", "#1a7f37" if t["card"] == "#ffffff" else "#3fb950", relief, 56)
     return out
 
 
@@ -571,21 +591,49 @@ def chase(boxes, gap, t):
         vals[-1] = 1.0
         return ";".join(f"{v:.4f}" for v in vals)
 
-    # Two rounds per cycle: three babies pop up, the snake hunts them all, then trails again
-    make = lambda: [{"born": f * cycle} for f in (.03, .07, .11, .53, .57, .61)]
-    babies = make()
+    # A new random pattern every day (seeded by the date, so light and dark match)
+    rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    n = len(boxes)
+
+    def make():
+        """Random rounds of baby bunnies: when they appear, how many, and how each behaves."""
+        rounds = rng.choice([2, 3])
+        out = []
+        for r in range(rounds):
+            t0 = cycle * r / rounds + rng.uniform(2, 9)          # round starts at a random moment
+            for k in range(rng.randint(2, max(2, min(4, n - 1)))):   # 2-4 babies in this round
+                t0 += rng.uniform(1.5, 5)
+                out.append({"born": t0, "round": r, "pick": rng.random(), "start": rng.random(),
+                            "clockwise": rng.random() < .5, "speed": rng.uniform(85, 125),
+                            "colour": rng.randrange(5)})
+        return out
 
     key = tuple(boxes)
     if key not in _SIM_CACHE:   # same hunt for the light and dark images, simulated once
-        speed = SNAKE_SPEED
-        while True:  # speed the snake up if it can't finish the hunt within one cycle
+        speed, tries = SNAKE_SPEED, 0
+        while True:  # try other random schedules; if none fit, let the snake go faster
             babies = make()
             result = simulate(g, lead, cycle, babies, speed)
+            tries += 1
             if result[5] or speed > 600:
                 break
-            speed *= 1.25
-        _SIM_CACHE[key] = (babies, result)
-    babies, (committed, clen, keys, caught, s0, done, chased) = _SIM_CACHE[key]
+            if tries % 6 == 0:
+                speed *= 1.15
+        _SIM_CACHE[key] = (babies, result, rng.randrange(5))      # last value: lead bunny's colour
+    babies, (committed, clen, keys, caught, s0, done, chased), lead_colour = _SIM_CACHE[key]
+    pal = PALETTE["light" if t["card"] == "#ffffff" else "dark"]
+
+    # Snake colour over time: it turns the colour of each bunny it eats. It starts in the
+    # colour of the last bunny it ate, so the loop restarts without a colour jump.
+    meals = sorted((c, babies[i]["colour"]) for i, c in caught.items())
+    first = meals[-1][1] if meals else lead_colour
+    col_times = [0.0] + [c for c, _ in meals]
+    col_ids = [first] + [k for _, k in meals]
+
+    def recolour(attr, shade):
+        """Discrete animation switching `attr` to the snake's current colour (0=main, 1=dark)."""
+        return (f'<animate attributeName="{attr}" dur="{cycle:.2f}s" repeatCount="indefinite" calcMode="discrete" '
+                f'keyTimes="{kt(col_times)}" values="{";".join(pal[k][shade] for k in col_ids)}"/>')
     # Snake path = everything it travels (plus the lead-in), with corners rounded off;
     # every keyframe is moved onto the smoothed path so head, body and timing stay matched
     pts, table = smooth([g.pts[i] for i in committed])
@@ -593,24 +641,23 @@ def chase(boxes, gap, t):
     path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
     total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
     times = kt([k for k, _ in keys])
-    # Snake colours: blue body (GitHub's link blue) with darker blue scale bands
-    green, bands = (t["accent"], "#033d8b") if t["card"] == "#ffffff" else (t["accent"], "#0d419d")
     body = f'<defs><path id="snk" d="{path}"/></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round">'
 
-    def segment(length, width, colour, dash=None, alpha=1):
-        """A piece of body `length` px long ending at the head (offset = length - s)."""
+    def segment(length, width, shade, dash=None, alpha=1):
+        """A piece of body `length` px long ending at the head (offset = length - s),
+        coloured with the snake's current colour (shade 0 = main, 1 = darker bands)."""
         offs = ";".join(f"{length - sv:.1f}" for _, sv in keys)
         pattern = dash or f"{length} {total + TAIL:.1f}"
-        return (f'<use href="#snk" stroke="{colour}" stroke-width="{width}" opacity="{alpha}" stroke-dasharray="{pattern}">'
+        return (f'<use href="#snk" stroke="{pal[first][shade]}" stroke-width="{width}" opacity="{alpha}" stroke-dasharray="{pattern}">'
                 f'<animate attributeName="stroke-dashoffset" dur="{cycle:.2f}s" repeatCount="indefinite" '
-                f'calcMode="linear" keyTimes="{times}" values="{offs}"/></use>')
+                f'calcMode="linear" keyTimes="{times}" values="{offs}"/>{recolour("stroke", shade)}</use>')
 
     # Body tapers towards the tail: thin tip, then thicker, then full width near the head
     for length, width in [(TAIL, 2.5), (TAIL - 18, 4), (TAIL - 36, 5.5), (TAIL - 54, 7), (TAIL - 72, 8.5), (TAIL - 92, 10)]:
-        body += segment(length, width, green)
+        body += segment(length, width, 0)
     # Scale pattern: short light stripes along the thick part, moving with the snake
     stripes = " ".join(["4 7"] * int((TAIL - 100) / 11)) + f" 0 {total + TAIL:.1f}"
-    body += segment(TAIL - 100, 10, bands, dash=stripes, alpha=.55)
+    body += segment(TAIL - 100, 10, 1, dash=stripes, alpha=.55)
     body += "</g>"
 
     # Head: faces the way it moves (rotate="auto"), with eyes and a flicking forked tongue
@@ -625,7 +672,7 @@ def chase(boxes, gap, t):
             f'keyTimes="{kt(s_times)}" values="{";".join(s_vals)}"/>')
     head = (f'<g>{motion}<g>{gulp}'
             f'<path class="tongue" d="M9,0 L16,0 M16,0 L19.5,-2.6 M16,0 L19.5,2.6" stroke="#e5534b" stroke-width="1.6" stroke-linecap="round"/>'
-            f'<ellipse cx="1.5" cy="0" rx="9.5" ry="7.2" fill="{green}"/>'
+            f'<ellipse cx="1.5" cy="0" rx="9.5" ry="7.2" fill="{pal[first][0]}">{recolour("fill", 0)}</ellipse>'
             f'<circle cx="4.5" cy="-3.6" r="2.3" fill="#ffffff"/><circle cx="4.5" cy="3.6" r="2.3" fill="#ffffff"/>'
             f'<circle cx="5.3" cy="-3.6" r="1.15" fill="#1f2328"/><circle cx="5.3" cy="3.6" r="1.15" fill="#1f2328"/>'
             f'</g></g>')
@@ -634,7 +681,7 @@ def chase(boxes, gap, t):
     lead_pts, _ = smooth([g.pts[i] for i in lead.ids], closed=True)
     lead_path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in lead_pts) + " Z"
     runners = (f'<g><animateMotion dur="{lap:.2f}s" repeatCount="indefinite" path="{lead_path}"/>'
-               f'{bunny(t)}</g>')
+               f'{bunny(t, pal[lead_colour])}</g>')
     for i, b in enumerate(babies):
         run = b["track"].length / b["v"]
         begin = b["born"] - (b["u0"] / b["track"].length) * run
@@ -643,7 +690,7 @@ def chase(boxes, gap, t):
         runners += (f'<g><animateMotion dur="{run:.3f}s" repeatCount="indefinite" begin="{begin:.3f}s" '
                     f'path="{b["track"].svg()}"/><g><animateTransform attributeName="transform" type="scale" '
                     f'dur="{cycle:.2f}s" repeatCount="indefinite" keyTimes="{kt([0, b["born"], b["born"] + .3, gone, gone + .01, cycle])}" '
-                    f'values="0;0;1;1;0;0"/>{bunny(t)}{signs(i, chased, cycle, kt)}</g></g>')
+                    f'values="0;0;1;1;0;0"/>{bunny(t, pal[b["colour"]])}{signs(i, chased, cycle, kt, t)}</g></g>')
     return body + runners + head
 
 def projects_svg(projects, t):
