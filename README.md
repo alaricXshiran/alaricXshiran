@@ -36,6 +36,7 @@
 | [**ESP32-GPS-Navigator**](https://github.com/alaricXshiran/ESP32-GPS-Navigator) | Handheld GPS and compass navigator with OLED display and Wi-Fi waypoint manager. | C++ |
 | [**StitchMonitor**](https://github.com/alaricXshiran/StitchMonitor) | IoT system tracking sewing machine run time, with a live web dashboard. | PHP |
 | [**Portfolio**](https://github.com/alaricXshiran/alaricXshiran.github.io) | Personal portfolio website built with React and deployed to GitHub Pages. | JavaScript |
+| [**offline-calculator**](https://github.com/alaricXshiran/offline-calculator) |  | Kotlin |
 | [**IncomeManager**](https://github.com/alaricXshiran/Income_management_FormApp) | C# Windows Forms app for tracking income and expenses. | C# |
 | [**ABC Movies**](https://github.com/alaricXshiran/ABC_movies) | Cinema ticket booking system with seat selection and PayHere payments. | Java |
 | [**GarbageSpotter**](https://github.com/alaricXshiran/GTFproject) | Community platform for reporting garbage spots on a Google Map. | PHP |
