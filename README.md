@@ -36,10 +36,10 @@
 | [**ESP32-GPS-Navigator**](https://github.com/alaricXshiran/ESP32-GPS-Navigator) | Handheld GPS and compass navigator with OLED display and Wi-Fi waypoint manager. | C++ |
 | [**StitchMonitor**](https://github.com/alaricXshiran/StitchMonitor) | IoT system tracking sewing machine run time, with a live web dashboard. | PHP |
 | [**Portfolio**](https://github.com/alaricXshiran/alaricXshiran.github.io) | Personal portfolio website built with React and deployed to GitHub Pages. | JavaScript |
+| [**tourism-site**](https://github.com/alaricXshiran/tourism-site) |  | TypeScript |
 | [**offline-calculator**](https://github.com/alaricXshiran/offline-calculator) |  | Kotlin |
 | [**IncomeManager**](https://github.com/alaricXshiran/Income_management_FormApp) | C# Windows Forms app for tracking income and expenses. | C# |
 | [**ABC Movies**](https://github.com/alaricXshiran/ABC_movies) | Cinema ticket booking system with seat selection and PayHere payments. | Java |
-| [**GarbageSpotter**](https://github.com/alaricXshiran/GTFproject) | Community platform for reporting garbage spots on a Google Map. | PHP |
 | [**reactAI**](https://github.com/alaricXshiran/reactAI) | AI legal assistant for Sri Lankan law, built on the MERN stack with Gemini. | JavaScript |
 | [**my-api**](https://github.com/alaricXshiran/my-api) | Secured Express API with API-key auth, rate limiting and CORS. | JavaScript |
 | [**form-creator**](https://github.com/alaricXshiran/form-creator) | React form builder with a live preview panel. | JavaScript |
