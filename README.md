@@ -53,7 +53,6 @@
 | **CustomShopSystem** | B2B ordering platform for a pharmaceutical distributor: Android app, admin panel and API. In development. | TypeScript, Node.js, PostgreSQL, React Native |
 | **ClinicSupport** | Clinic queue booking with a waiting-room display and staff dashboard for each clinic. | React, Supabase, PostgreSQL |
 | **Snakes & Ladders Party** ([play](https://snakes-ladders-web.onrender.com/)) | Real-time multiplayer game for Android and the browser. | React Native, Rust, Socket.IO, Firebase |
-| **Store App** | Offline billing and stock software for shops on Windows. In development. | Flutter, Dart, SQLite |
 
 More details, diagrams and live demos are on [my portfolio](https://alaricxshiran.github.io/).
 

@@ -23,8 +23,7 @@ from html import escape
 USER = os.environ.get("GH_USER", "alaricXshiran")
 
 # Repos that never appear (the profile repo itself is skipped automatically)
-# store-app is described by hand in the README under "More projects"
-EXCLUDE = {"hackto-night-challenges", "store-app"}
+EXCLUDE = {"hackto-night-challenges"}
 
 # Repos shown first, in this order. Everything else follows, most recently updated first.
 FEATURED = ["BankApi", "Pschool", "ESP32-GPS-Navigator", "StitchMonitor", "alaricXshiran.github.io"]
@@ -37,6 +36,7 @@ DESCRIPTIONS = {
     "StitchMonitor": "IoT system tracking sewing machine run time, with a live web dashboard.",
     "alaricXshiran.github.io": "Personal portfolio website built with React and deployed to GitHub Pages.",
     "offline-calculator": "Offline scientific calculator for Android and web, in English, Sinhala and Tamil.",
+    "store-app": "Offline billing and stock software for shops on Windows. In development.",
     "tourism-site": "Demo tour company website with a trip planner and four currencies, built with Astro.",
     "reactAI": "AI legal assistant for Sri Lankan law, built on the MERN stack with Gemini.",
     "form-creator": "React form builder with a live preview panel.",
@@ -49,7 +49,8 @@ DESCRIPTIONS = {
 # Friendlier display names for repos whose names are hard to read
 DISPLAY_NAMES = {"alaricXshiran.github.io": "Portfolio", "Income_management_FormApp": "IncomeManager",
                  "ABC_movies": "ABC Movies", "GTFproject": "GarbageSpotter",
-                 "offline-calculator": "ACalculator", "tourism-site": "Serendib Trails"}
+                 "offline-calculator": "ACalculator", "tourism-site": "Serendib Trails",
+                 "store-app": "Store App"}
 
 # Header text
 NAME = "Alaric Shiran"
