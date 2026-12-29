@@ -36,8 +36,8 @@
 | [**ESP32-GPS-Navigator**](https://github.com/alaricXshiran/ESP32-GPS-Navigator) | Handheld GPS and compass navigator with OLED display and Wi-Fi waypoint manager. | C++ |
 | [**StitchMonitor**](https://github.com/alaricXshiran/StitchMonitor) | IoT system tracking sewing machine run time, with a live web dashboard. | PHP |
 | [**Portfolio**](https://github.com/alaricXshiran/alaricXshiran.github.io) | Personal portfolio website built with React and deployed to GitHub Pages. | JavaScript |
-| [**tourism-site**](https://github.com/alaricXshiran/tourism-site) |  | TypeScript |
-| [**offline-calculator**](https://github.com/alaricXshiran/offline-calculator) |  | Kotlin |
+| [**Serendib Trails**](https://github.com/alaricXshiran/tourism-site) | Demo tour company website with a trip planner and four currencies, built with Astro. | TypeScript |
+| [**ACalculator**](https://github.com/alaricXshiran/offline-calculator) | Offline scientific calculator for Android and web, in English, Sinhala and Tamil. | Kotlin |
 | [**IncomeManager**](https://github.com/alaricXshiran/Income_management_FormApp) | C# Windows Forms app for tracking income and expenses. | C# |
 | [**ABC Movies**](https://github.com/alaricXshiran/ABC_movies) | Cinema ticket booking system with seat selection and PayHere payments. | Java |
 | [**reactAI**](https://github.com/alaricXshiran/reactAI) | AI legal assistant for Sri Lankan law, built on the MERN stack with Gemini. | JavaScript |

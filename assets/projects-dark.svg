@@ -55,19 +55,19 @@
 </g>
 <g class="card" style="animation-delay:0.30s" transform="translate(494,330)">
   <rect x="0.5" y="0.5" width="417" height="117" rx="10" fill="#0d1117" stroke="#30363d"/>
-  <text x="20" y="33" font-size="15.5" font-weight="600" fill="#4493f8">tourism-site</text>
+  <text x="20" y="33" font-size="15.5" font-weight="600" fill="#4493f8">Serendib Trails</text>
   
-  <text x="20" y="58" font-size="12.5" fill="#9198a1">No description yet.</text>
-  <text x="20" y="76" font-size="12.5" fill="#9198a1"></text>
+  <text x="20" y="58" font-size="12.5" fill="#9198a1">Demo tour company website with a trip planner and four</text>
+  <text x="20" y="76" font-size="12.5" fill="#9198a1">currencies, built with Astro.</text>
   <circle cx="26" cy="96" r="6" fill="#3178c6"/><text x="38" y="100" font-size="12" fill="#9198a1">TypeScript</text><text x="398" y="100" text-anchor="end" font-size="12" fill="#9198a1">Updated Dec 2026</text>
 </g>
 <g class="card" style="animation-delay:0.36s" transform="translate(58,466)">
   <rect x="0.5" y="0.5" width="417" height="117" rx="10" fill="#0d1117" stroke="#30363d"/>
-  <text x="20" y="33" font-size="15.5" font-weight="600" fill="#4493f8">offline-calculator</text>
+  <text x="20" y="33" font-size="15.5" font-weight="600" fill="#4493f8">ACalculator</text>
   
-  <text x="20" y="58" font-size="12.5" fill="#9198a1">No description yet.</text>
-  <text x="20" y="76" font-size="12.5" fill="#9198a1"></text>
-  <circle cx="26" cy="96" r="6" fill="#9198a1"/><text x="38" y="100" font-size="12" fill="#9198a1">Kotlin</text><text x="398" y="100" text-anchor="end" font-size="12" fill="#9198a1">Updated Dec 2026</text>
+  <text x="20" y="58" font-size="12.5" fill="#9198a1">Offline scientific calculator for Android and web, in</text>
+  <text x="20" y="76" font-size="12.5" fill="#9198a1">English, Sinhala and Tamil.</text>
+  <circle cx="26" cy="96" r="6" fill="#A97BFF"/><text x="38" y="100" font-size="12" fill="#9198a1">Kotlin</text><text x="398" y="100" text-anchor="end" font-size="12" fill="#9198a1">Updated Dec 2026</text>
 </g>
 <g class="card" style="animation-delay:0.42s" transform="translate(494,466)">
   <rect x="0.5" y="0.5" width="417" height="117" rx="10" fill="#0d1117" stroke="#30363d"/>
