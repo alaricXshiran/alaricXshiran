@@ -15,7 +15,7 @@
 
 ### About me
 
-- 🔧 I build backend APIs in **ASP.NET Core**, web apps in **React** and **Blazor**, and IoT devices on the **ESP32**
+- 🔧 I build backend APIs in **ASP.NET Core**, web apps in **React** and **Blazor**, mobile apps in **React Native** and **Kotlin**, and IoT devices on the **ESP32**
 - 🏢 Previously: full-stack developer at **Zucus.in** and intern at **Oxzon AI**
 - 🌱 Currently going deeper into **.NET**, testing, Docker and CI/CD
 - 💬 Open to junior software engineering and internship roles
@@ -45,6 +45,18 @@
 | [**form-creator**](https://github.com/alaricXshiran/form-creator) | React form builder with a live preview panel. | JavaScript |
 <!-- PROJECTS:END -->
 
+### More projects
+
+<!-- Edited by hand: the daily workflow only rebuilds the table above -->
+| Project | Description | Built with |
+|---|---|---|
+| **CustomShopSystem** | B2B ordering platform for a pharmaceutical distributor: Android app, admin panel and API. In development. | TypeScript, Node.js, PostgreSQL, React Native |
+| **ClinicSupport** | Clinic queue booking with a waiting-room display and staff dashboard for each clinic. | React, Supabase, PostgreSQL |
+| **Snakes & Ladders Party** ([play](https://snakes-ladders-web.onrender.com/)) | Real-time multiplayer game for Android and the browser. | React Native, Rust, Socket.IO, Firebase |
+| **Store App** | Offline billing and stock software for shops on Windows. In development. | Flutter, Dart, SQLite |
+
+More details, diagrams and live demos are on [my portfolio](https://alaricxshiran.github.io/).
+
 ### Tech stack
 
 <!-- Grouped skill badges; each one is a shields.io image with the tool's logo -->
@@ -52,17 +64,25 @@
 <br>
 <img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="C#">
 <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript">
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
+<img src="https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart">
 <img src="https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white" alt="C++">
 <img src="https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP">
 <img src="https://img.shields.io/badge/SQL-336791?style=flat-square&logo=postgresql&logoColor=white" alt="SQL">
 
-**Backend & frontend**
+**Backend, frontend & mobile**
 <br>
 <img src="https://img.shields.io/badge/ASP.NET_Core-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="ASP.NET Core">
 <img src="https://img.shields.io/badge/Blazor-512BD4?style=flat-square&logo=blazor&logoColor=white" alt="Blazor">
 <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
 <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
 <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React">
+<img src="https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React Native">
+<img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+<img src="https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+<img src="https://img.shields.io/badge/Astro-BC52EE?style=flat-square&logo=astro&logoColor=white" alt="Astro">
+<img src="https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socketdotio&logoColor=white" alt="Socket.IO">
 <img src="https://img.shields.io/badge/Bootstrap-7952B3?style=flat-square&logo=bootstrap&logoColor=white" alt="Bootstrap">
 
 **Databases**
@@ -71,6 +91,8 @@
 <img src="https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL">
 <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
 <img src="https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB">
+<img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">
+<img src="https://img.shields.io/badge/Firebase-DD2C00?style=flat-square&logo=firebase&logoColor=white" alt="Firebase">
 
 **Tools & hardware**
 <br>

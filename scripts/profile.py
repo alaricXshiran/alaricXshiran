@@ -23,7 +23,8 @@ from html import escape
 USER = os.environ.get("GH_USER", "alaricXshiran")
 
 # Repos that never appear (the profile repo itself is skipped automatically)
-EXCLUDE = {"hackto-night-challenges"}
+# store-app is described by hand in the README under "More projects"
+EXCLUDE = {"hackto-night-challenges", "store-app"}
 
 # Repos shown first, in this order. Everything else follows, most recently updated first.
 FEATURED = ["BankApi", "Pschool", "ESP32-GPS-Navigator", "StitchMonitor", "alaricXshiran.github.io"]
@@ -35,6 +36,8 @@ DESCRIPTIONS = {
     "ESP32-GPS-Navigator": "Handheld GPS and compass navigator with OLED display and Wi-Fi waypoint manager.",
     "StitchMonitor": "IoT system tracking sewing machine run time, with a live web dashboard.",
     "alaricXshiran.github.io": "Personal portfolio website built with React and deployed to GitHub Pages.",
+    "offline-calculator": "Offline scientific calculator for Android and web, in English, Sinhala and Tamil.",
+    "tourism-site": "Demo tour company website with a trip planner and four currencies, built with Astro.",
     "reactAI": "AI legal assistant for Sri Lankan law, built on the MERN stack with Gemini.",
     "form-creator": "React form builder with a live preview panel.",
     "my-api": "Secured Express API with API-key auth, rate limiting and CORS.",
@@ -45,12 +48,13 @@ DESCRIPTIONS = {
 
 # Friendlier display names for repos whose names are hard to read
 DISPLAY_NAMES = {"alaricXshiran.github.io": "Portfolio", "Income_management_FormApp": "IncomeManager",
-                 "ABC_movies": "ABC Movies", "GTFproject": "GarbageSpotter"}
+                 "ABC_movies": "ABC Movies", "GTFproject": "GarbageSpotter",
+                 "offline-calculator": "ACalculator", "tourism-site": "Serendib Trails"}
 
 # Header text
 NAME = "Alaric Shiran"
 ROLE = "Software Engineer"
-FOCUS = ".NET  ·  Full-stack web  ·  Embedded systems"
+FOCUS = ".NET  ·  Full-stack web  ·  Mobile apps  ·  Embedded systems"
 LOCATION = "Colombo, Sri Lanka"
 
 # GitHub's colours for common languages, used for the dot on each card
@@ -58,6 +62,7 @@ LANG_COLORS = {
     "C#": "#178600", "JavaScript": "#f1e05a", "TypeScript": "#3178c6", "C++": "#f34b7d",
     "C": "#555555", "PHP": "#4F5D95", "Java": "#b07219", "Python": "#3572A5",
     "HTML": "#e34c26", "CSS": "#563d7c", "Shell": "#89e051",
+    "Kotlin": "#A97BFF", "Dart": "#00B4AB", "Astro": "#ff5a03",
 }
 
 # GitHub's own light and dark colours, so the images blend into the page
