@@ -36,7 +36,8 @@
 | [**ESP32-GPS-Navigator**](https://github.com/alaricXshiran/ESP32-GPS-Navigator) | Handheld GPS and compass navigator with OLED display and Wi-Fi waypoint manager. | C++ |
 | [**StitchMonitor**](https://github.com/alaricXshiran/StitchMonitor) | IoT system tracking sewing machine run time, with a live web dashboard. | PHP |
 | [**Portfolio**](https://github.com/alaricXshiran/alaricXshiran.github.io) | Personal portfolio website built with React and deployed to GitHub Pages. | JavaScript |
-| [**Store App**](https://github.com/alaricXshiran/store-app) | Offline billing and stock software for shops on Windows. In development. | Dart |
+| [**ender3-wireless**](https://github.com/alaricXshiran/ender3-wireless) |  | C++ |
+| [**karaoke-night**](https://github.com/alaricXshiran/karaoke-night) |  | C |
 | [**Serendib Trails**](https://github.com/alaricXshiran/tourism-site) | Demo tour company website with a trip planner and four currencies, built with Astro. | TypeScript |
 | [**ACalculator**](https://github.com/alaricXshiran/offline-calculator) | Offline scientific calculator for Android and web, in English, Sinhala and Tamil. | Kotlin |
 | [**IncomeManager**](https://github.com/alaricXshiran/Income_management_FormApp) | C# Windows Forms app for tracking income and expenses. | C# |
